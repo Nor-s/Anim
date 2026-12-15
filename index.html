@@ -16,7 +16,7 @@ const canvas = document.querySelector('canvas'), statusText = document.querySele
 let notice;
 var Module = {
   canvas,
-  locateFile: name => name + "?v=e879fe80d89f",
+  locateFile: name => name + "?v=dfd7eff8a363",
   setStatus(s) { statusText.textContent = s; },
   onAbort() { statusText.textContent = "Anim could not start. Please reload."; },
   async loadAsset(path) {
@@ -44,4 +44,4 @@ var Module = {
 };
 canvas.focus();
 </script>
-<script src="Anim_wasm.js?v=e879fe80d89f"></script>
+<script src="Anim_wasm.js?v=dfd7eff8a363"></script>

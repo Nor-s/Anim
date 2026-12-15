@@ -2,11 +2,46 @@
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <title>Anim</title>
-<style>body{margin:0;background:#191b21;color:white;font:16px system-ui}canvas{width:100vw;height:100vh;display:block}output{pointer-events:none;position:absolute;top:48%;width:100%;text-align:center}</style>
+<style>
+body {margin:0;background:#191b21;color:white;font:16px system-ui}
+canvas {width:100vw;height:100vh;display:block}
+output {pointer-events:none;position:absolute;top:48%;left:50%;transform:translateX(-50%);padding:12px 20px;background:#191b21ed;border-radius:8px}
+output:empty {display:none}
+</style>
 <output>Loading Anim…</output><canvas id="canvas" tabindex="0" oncontextmenu="return false"></canvas>
 <script>
-const canvas=document.querySelector('canvas'), statusText=document.querySelector('output');
-var Module={canvas,locateFile:name=>name+"?v=ee8904f9db8c",setStatus(s){statusText.textContent=s},onAbort(){statusText.textContent="Anim could not start. Please reload."}};
+const assets = {"resources/examples/mannequin.glb":["assets/examples/mannequin.glb","1a19004adf7db413a1eabe82bede0a6025346f7a632f34318726a4ecb8659c96"],"resources/models/dog.glb":["assets/models/dog.glb","0977f7c447758d3b36e0abfb613c6544719fef172861dd9a5b98f026446ff3d2"],"resources/models/mannequin_female.glb":["assets/models/mannequin_female.glb","cb63f59d1439e03bce1c0ad44366ace9213060290c4df30d03260651bfad633c"],"resources/models/moka_female.vrm":["assets/models/moka_female.vrm","de08b227b91d0c6e7ff6e9c51149c8f1cf60d65d5c9a23fb7896036307bbbce1"],"resources/models/moka_female_cat.vrm":["assets/models/moka_female_cat.vrm","bd7d5278f2ae1c1cfe86890ad8dbd012a4335fe3ab2279110202d5b33659b269"],"resources/models/moka_male.vrm":["assets/models/moka_male.vrm","7ba3cf9f2aa9e566b6a0ed6cec588f8ab31ead20922168fc284e88874183bb08"],"resources/models/moka_male_cat.vrm":["assets/models/moka_male_cat.vrm","ea4ea19c8d403aa0acbd95d03435d17a55092ee619f69631145797a357ba8326"],"resources/models/robot_beetle.glb":["assets/models/robot_beetle.glb","b2632c1c71509e3cd64978c10059a016379609d79f2aac4d549045bec850b1b0"],"resources/models/robot_scorpion.glb":["assets/models/robot_scorpion.glb","83f67fda17a7e27edc28ac3a663ecdc4942f220342ee63dc3a974e4f40867014"],"resources/models/robot_spider.glb":["assets/models/robot_spider.glb","344e18711d0ef2fa584f56dbf75de081acccea405c37e674e836d78f20529e9d"],"resources/models/shino.vrm":["assets/models/shino.vrm","1e6210004555a3041b48e5c142a5737df862ec223db926d6bd643181b90cc028"],"resources/models/wyvern.glb":["assets/models/wyvern.glb","36888ea7f5558773146b5ea3fe47d0a410355c882ba404ef935415281e3223cc"]};
+const retries = new Set();
+const canvas = document.querySelector('canvas'), statusText = document.querySelector('output');
+let notice;
+var Module = {
+  canvas,
+  locateFile: name => name + "?v=e879fe80d89f",
+  setStatus(s) { statusText.textContent = s; },
+  onAbort() { statusText.textContent = "Anim could not start. Please reload."; },
+  async loadAsset(path) {
+    clearTimeout(notice);
+    statusText.textContent = "Loading " + path.split('/').pop() + "…";
+    const [file, hash] = assets[path];
+    const url = file + "?v=" + hash;
+    const request = {cache:retries.has(url) ? "reload" : "force-cache", signal:AbortSignal.timeout(90000)};
+    retries.add(url);
+    const response = await fetch(url, request);
+    if (!response.ok) throw Error(file + " HTTP " + response.status);
+    const bytes = await response.arrayBuffer();
+    if (crypto.subtle) {
+      const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+      if (Array.from(digest, b => b.toString(16).padStart(2,"0")).join("") !== hash)
+        throw Error("Invalid model: " + file);
+    }
+    retries.delete(url);
+    return new Uint8Array(bytes);
+  },
+  finishAsset(state) {
+    statusText.textContent = state === 2 ? "" : "Download failed. Select the model again to retry.";
+    if (state !== 2) notice = setTimeout(() => statusText.textContent = "", 5000);
+  }
+};
 canvas.focus();
 </script>
-<script src="Anim_wasm.js?v=ee8904f9db8c"></script>
+<script src="Anim_wasm.js?v=e879fe80d89f"></script>
